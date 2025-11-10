@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pengaduan Siswa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Impor Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        .bg-navy { background-color: #0A192F; }
+        .bg-navy-light { background-color: #172a46; }
+        .text-gold { color: #D4AF37; }
+        .border-gold { border-color: #D4AF37; }
+        .btn-gold {
+            background-color: #D4AF37;
+            color: #0A192F;
+            transition: all 0.3s ease;
+        }
+        .btn-gold:hover {
+            background-color: #c09e32;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        /* Animasi loading sederhana */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #D4AF37;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-navy text-white">
+
+    <!-- Container Utama -->
+    <div id="app" class="min-h-screen">
+
+        <!-- Halaman Login -->
+        <div id="loginPage" class="page flex items-center justify-center min-h-screen">
+            <div class="bg-navy-light p-8 md:p-12 rounded-xl shadow-2xl w-full max-w-md">
+                <div class="flex border-b border-gray-600 mb-6">
+                    <button id="siswaTab" class="flex-1 py-3 font-semibold border-b-2 border-gold text-gold">Siswa</button>
+                    <button id="adminTab" class="flex-1 py-3 font-semibold border-b-2 border-transparent text-gray-400 hover:text-gold">Admin</button>
+                </div>
+                
+                <!-- Form Login Siswa -->
+                <div id="siswaLoginContainer">
+                    <h1 class="font-display text-4xl text-gold mb-2 text-center">Login Siswa</h1>
+                    <p class="mb-8 text-gray-400 text-center">Masukkan nama pengguna Anda.</p>
+                    <form id="siswaLoginForm">
+                        <div class="mb-4 text-left">
+                            <label for="studentUsername" class="block mb-2 text-sm font-medium">Username</label>
+                            <input type="text" id="studentUsername" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold" placeholder="Masukkan nama Anda" required>
+                        </div>
+                        <p id="siswaLoginError" class="text-red-500 text-sm mb-4 hidden">Username tidak boleh kosong.</p>
+                        <button type="submit" class="w-full btn-gold font-bold py-3 rounded-lg mt-6">Masuk</button>
+                    </form>
+                </div>
+
+                <!-- Form Login Admin -->
+                <div id="adminLoginContainer" class="hidden">
+                    <h1 class="font-display text-4xl text-gold mb-2 text-center">Login Admin</h1>
+                    <p class="mb-8 text-gray-400 text-center">Khusus untuk administrator.</p>
+                    <form id="adminLoginForm">
+                        <div class="mb-4 text-left">
+                            <label for="adminUsername" class="block mb-2 text-sm font-medium">Username</label>
+                            <input type="text" id="adminUsername" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold" placeholder="contoh: admin" required>
+                        </div>
+                        <div class="mb-6 text-left">
+                            <label for="adminPassword" class="block mb-2 text-sm font-medium">Password</label>
+                            <input type="password" id="adminPassword" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold" required>
+                        </div>
+                        <p id="adminLoginError" class="text-red-500 text-sm mb-4 hidden">Username atau password salah.</p>
+                        <button type="submit" class="w-full btn-gold font-bold py-3 rounded-lg">Masuk</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Konten Aplikasi Setelah Login -->
+        <div id="mainApp" class="hidden">
+            <header class="bg-navy-light shadow-lg sticky top-0 z-10">
+                <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                    <div class="font-display text-2xl text-gold">Aduan Siswa</div>
+                    <div>
+                        <a href="#" class="nav-link text-gray-300 hover:text-gold px-3 py-2 rounded-md font-medium" data-page="homePage">Beranda</a>
+                        <a href="#" class="nav-link text-gray-300 hover:text-gold px-3 py-2 rounded-md font-medium" data-page="topAspirasiPage">Aspirasi Teratas</a>
+                        <button id="logoutButton" class="ml-4 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Keluar</button>
+                    </div>
+                </nav>
+            </header>
+
+            <main class="container mx-auto p-6">
+                <!-- Halaman Beranda -->
+                <div id="homePage" class="page">
+                    <div class="relative bg-cover bg-center h-80 rounded-xl shadow-2xl mb-12" style="background-image: url('smanida.jpg');">
+                        <div class="absolute inset-0 bg-black opacity-60 rounded-xl"></div>
+                        <div class="relative z-1 flex flex-col items-center justify-center h-full text-center">
+                            <h1 class="font-display text-5xl md:text-7xl text-white">Portal Pengaduan Siswa</h1>
+                            <p class="text-xl text-gray-300 mt-4">Suarakan aspirasi dan keluhanmu di sini.</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="font-display text-4xl text-gold">Daftar Laporan</h2>
+                        <button id="showFormButton" class="btn-gold font-bold py-3 px-6 rounded-lg">Buat Laporan Baru</button>
+                    </div>
+                    <div id="laporanContainer" class="space-y-6">
+                        <!-- Laporan akan dimuat di sini oleh JavaScript -->
+                        <div class="loader"></div>
+                    </div>
+                </div>
+
+                <!-- Halaman Form Laporan -->
+                <div id="formPage" class="page">
+                    <div class="bg-navy-light p-8 rounded-xl shadow-2xl max-w-2xl mx-auto">
+                         <h2 class="font-display text-4xl text-gold mb-6">Formulir Laporan Masalah</h2>
+                         <form id="laporanForm">
+                            <div class="mb-4">
+                                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                                    <div class="flex-grow">
+                                        <label for="namaPenulis" class="block mb-2 font-medium">Nama Anda (Opsional)</label>
+                                        <input type="text" id="namaPenulis" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold transition-colors" placeholder="Jika kosong, akan memakai username">
+                                    </div>
+                                    <div class="sm:mt-8 flex items-center">
+                                         <input type="checkbox" id="anonim" class="h-4 w-4 rounded border-gray-300 text-gold focus:ring-gold">
+                                         <label for="anonim" class="ml-2 whitespace-nowrap select-none cursor-pointer">Kirim sebagai Anonim</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="judul" class="block mb-2 font-medium">Judul Laporan</label>
+                                <input type="text" id="judul" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold" required>
+                            </div>
+                            <div class="mb-4">
+                                <label for="deskripsi" class="block mb-2 font-medium">Isi Laporan</label>
+                                <textarea id="deskripsi" rows="6" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 focus:outline-none focus:border-gold" required></textarea>
+                            </div>
+                            <div class="flex justify-end gap-4 mt-8">
+                                <button type="button" id="cancelButton" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg">Batal</button>
+                                <button type="submit" class="btn-gold font-bold py-3 px-6 rounded-lg">Kirim Laporan</button>
+                            </div>
+                         </form>
+                    </div>
+                </div>
+
+                <!-- Halaman Aspirasi Teratas -->
+                <div id="topAspirasiPage" class="page">
+                    <h2 class="font-display text-4xl text-gold mb-8 text-center">Aspirasi Teratas</h2>
+                    <div id="topAspirasiContainer" class="space-y-6">
+                        <!-- Aspirasi teratas akan dimuat di sini -->
+                         <div class="loader"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+    </div>
+
+    <script>
+        // --- KONEKSI SUPABASE ---
+        // GANTI DENGAN URL DAN KUNCI DARI DASHBOARD SUPABASE ANDA
+        const SUPABASE_URL = 'https://fbxriihxdjjzekwfqtdv.supabase.co'; 
+        // PERBAIKAN: Mengoreksi kesalahan ketik pada kunci anon. 'JIJI' diganti menjadi 'HS'.
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZieHJpaWh4ZGpqemVrd2ZxdGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA4OTY1NzEsImV4cCI6MjA3NjQ3MjU3MX0.EYnqEigFv4E_xDdn2VNzFHk0rjmXx1387nmvD1vNzW4';
+
+        // Inisialisasi Supabase Client dengan nama variabel yang berbeda
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+             // Elemen DOM
+            const loginPageDiv = document.getElementById('loginPage');
+            const mainAppDiv = document.getElementById('mainApp');
+            const pages = document.querySelectorAll('#mainApp .page');
+            
+            // --- FUNGSI Tampil Halaman ---
+             function showPage(pageId) {
+                if (pageId === 'loginPage') {
+                    loginPageDiv.style.display = 'flex';
+                    mainAppDiv.style.display = 'none';
+                    loginPageDiv.classList.add('active');
+                } else {
+                    loginPageDiv.style.display = 'none';
+                    loginPageDiv.classList.remove('active');
+                    mainAppDiv.style.display = 'block';
+                    pages.forEach(page => page.classList.remove('active'));
+                    const activePage = document.getElementById(pageId);
+                    if (activePage) {
+                        activePage.classList.add('active');
+                    }
+                }
+            }
+
+            // --- Validasi Konfigurasi Supabase ---
+            if (SUPABASE_URL.includes('URL_PROYEK_ANDA') || SUPABASE_ANON_KEY.includes('KUNCI_ANON_ANDA')) {
+                const loginContainer = loginPageDiv.querySelector('.bg-navy-light');
+                loginContainer.innerHTML = `
+                    <div class="bg-red-900 border border-red-500 text-white p-6 rounded-xl text-center">
+                        <h1 class="font-display text-2xl mb-3">Konfigurasi Database Belum Selesai!</h1>
+                        <p class="mb-4 text-red-200">
+                            Aplikasi ini belum terhubung ke database. Silakan ikuti panduan di file <strong>supabase_setup.md</strong> untuk mendapatkan <strong>URL</strong> dan <strong>Kunci Anon</strong>.
+                        </p>
+                        <p class="text-sm text-gray-400">
+                            Setelah mendapatkannya, masukkan URL dan Kunci tersebut ke dalam file <strong>index.html</strong> pada baris-baris awal di dalam tag &lt;script&gt;.
+                        </p>
+                    </div>
+                `;
+                showPage('loginPage');
+                return; // Menghentikan eksekusi kode lebih lanjut
+            }
+
+            // State Aplikasi
+            let currentUser = null;
+            let laporan = []; // Data sekarang akan diambil dari Supabase
+
+            // Elemen DOM Lanjutan
+            const navLinks = document.querySelectorAll('.nav-link');
+            const siswaTab = document.getElementById('siswaTab');
+            const adminTab = document.getElementById('adminTab');
+            const siswaLoginContainer = document.getElementById('siswaLoginContainer');
+            const adminLoginContainer = document.getElementById('adminLoginContainer');
+            const siswaLoginForm = document.getElementById('siswaLoginForm');
+            const adminLoginForm = document.getElementById('adminLoginForm');
+            const siswaLoginError = document.getElementById('siswaLoginError');
+            const adminLoginError = document.getElementById('adminLoginError');
+            const logoutButton = document.getElementById('logoutButton');
+            const showFormButton = document.getElementById('showFormButton');
+            const cancelButton = document.getElementById('cancelButton');
+            const laporanForm = document.getElementById('laporanForm');
+            const laporanContainer = document.getElementById('laporanContainer');
+            const topAspirasiContainer = document.getElementById('topAspirasiContainer');
+            const anonimCheckbox = document.getElementById('anonim');
+            const namaPenulisInput = document.getElementById('namaPenulis');
+
+            // --- FUNGSI-FUNGSI DATABASE (SUPABASE) ---
+
+            // Fungsi untuk mengambil semua data laporan dari database
+            async function fetchLaporan() {
+                const { data, error } = await supabaseClient
+                    .from('laporan')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.error('Error fetching laporan:', error);
+                    // PERBAIKAN: Menampilkan pesan error yang lebih jelas kepada pengguna
+                    const activeContainer = document.querySelector('.page.active .loader')?.parentElement;
+                    const container = activeContainer || laporanContainer; // Fallback ke laporanContainer
+                    
+                    // PERBAIKAN: Menambahkan pesan spesifik untuk error "Invalid API key"
+                    let errorDetail = `<li><strong>Paling Sering:</strong> Kebijakan RLS (Row Level Security) di Supabase belum diatur.</li>`;
+                    if (error.message.includes("Invalid API key")) {
+                        errorDetail = `<li><strong>Error Terdeteksi:</strong> Kunci API Supabase (SUPABASE_ANON_KEY) yang Anda masukkan tidak valid. Harap periksa kembali.</li>`;
+                    } else if (error.message.includes("fetch")) {
+                         errorDetail = `<li>Koneksi internet Anda terputus.</li>`;
+                    }
+
+                    container.innerHTML = `
+                        <div class="bg-red-900 border border-red-500 text-white p-6 rounded-xl text-center">
+                            <h1 class="font-display text-2xl mb-3">Gagal Memuat Laporan</h1>
+                            <p class="mb-4 text-red-200">
+                                Aplikasi tidak dapat mengambil data dari database. Ini bisa terjadi karena:
+                            </p>
+                            <ul class="text-left list-disc list-inside text-red-300">
+                                ${errorDetail}
+                                <li>URL Supabase (SUPABASE_URL) salah.</li>
+                            </ul>
+                            <p class="mt-4 text-sm text-gray-400">
+                                Silakan cek kembali file <strong>panduan_supabase.md</strong> (atau panduan sebelumnya) dan pastikan Anda telah menjalankan skrip SQL untuk membuat tabel DAN mengatur <strong class="font-bold">Policies</strong>.
+                            </p>
+                        </div>
+                    `;
+                } else {
+                    laporan = data.map(item => ({...item, timestamp: new Date(item.created_at) }));
+                    return laporan;
+                }
+                return [];
+            }
+            
+            // Fungsi untuk mengambil dan merender laporan
+            async function fetchAndRenderLaporan() {
+                const currentPageId = document.querySelector('#mainApp .page.active')?.id;
+                const data = await fetchLaporan();
+                if(!currentUser) return; // Jangan render jika user sudah logout
+                
+                // PERBAIKAN: Pastikan data adalah array bahkan jika fetchLaporan gagal dan mengembalikan array kosong
+                const validData = Array.isArray(data) ? data : [];
+
+                if(currentPageId === 'homePage'){
+                   renderLaporan(laporanContainer, validData, currentUser.role);
+                } else if (currentPageId === 'topAspirasiPage') {
+                   const sortedData = [...validData].sort((a,b) => b.likes - a.likes);
+                   renderLaporan(topAspirasiContainer, sortedData, currentUser.role);
+                }
+            }
+
+
+            // --- FUNGSI-FUNGSI APLIKASI ---
+            function renderLaporan(container, data, role = 'siswa') {
+                container.innerHTML = '';
+                if(data.length === 0) {
+                    // Jangan tampilkan "Belum ada laporan" jika container sudah berisi pesan error
+                    if (!container.querySelector('.bg-red-900')) {
+                         container.innerHTML = '<p class="text-center text-gray-400">Belum ada laporan.</p>';
+                    }
+                    return;
+                }
+
+                data.forEach(item => {
+                    const tanggapanHtml = item.tanggapan ? `
+                        <div class="mt-4 pt-4 border-t border-gray-600">
+                            <h4 class="font-semibold text-gold">Tindak Lanjut dari Sekolah:</h4>
+                            <p class="text-gray-300 mt-2">${item.tanggapan}</p>
+                        </div>
+                    ` : '';
+                    
+                    const adminResponseArea = (role === 'admin' && !item.tanggapan) ? `
+                        <div class="mt-4 pt-4 border-t border-gray-600 admin-response-area" data-id="${item.id}">
+                            <h4 class="font-semibold text-gold mb-2">Beri Tindak Lanjut:</h4>
+                            <textarea class="w-full bg-gray-800 border border-gray-600 rounded-lg p-3 text-white focus:outline-none focus:border-gold" rows="3" placeholder="Tuliskan tindak lanjut di sini..."></textarea>
+                            <button class="kirim-tanggapan-btn mt-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Kirim Tanggapan</button>
+                        </div>
+                    ` : '';
+                    
+                    const penulisHtml = item.anonim ? 'Anonim' : item.penulis;
+                    const card = document.createElement('div');
+                    card.className = "bg-navy-light p-6 rounded-xl shadow-lg border border-gray-700 hover:border-gold transition-all duration-300";
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-2xl font-bold font-display">${item.judul}</h3>
+                                <p class="text-sm text-gray-400 mb-4">Dikirim oleh: ${penulisHtml} • ${new Date(item.created_at).toLocaleDateString('id-ID')}</p>
+                            </div>
+                             <button data-id="${item.id}" class="like-button flex items-center gap-2 border border-gray-500 rounded-full px-4 py-2 text-sm hover:bg-gold hover:text-navy hover:border-gold transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                  <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                </svg>
+                                <span class="font-semibold">${item.likes}</span>
+                            </button>
+                        </div>
+                        <p class="text-gray-300">${item.deskripsi}</p>
+                        ${tanggapanHtml}
+                        ${adminResponseArea}
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            
+            async function showMainApp() {
+                showPage('homePage');
+                if (currentUser && currentUser.role === 'admin') {
+                    showFormButton.style.display = 'none';
+                } else {
+                    showFormButton.style.display = 'block';
+                }
+                laporanContainer.innerHTML = '<div class="loader"></div>';
+                const data = await fetchLaporan();
+                // PERBAIKAN: Pastikan data adalah array
+                if (Array.isArray(data)) {
+                     renderLaporan(laporanContainer, data, currentUser.role);
+                }
+            }
+
+            function handleSiswaLogin(e) {
+                e.preventDefault();
+                const username = document.getElementById('studentUsername').value.trim();
+                if (username) {
+                    currentUser = { username: username, role: 'siswa' };
+                    siswaLoginError.classList.add('hidden');
+                    showMainApp();
+                } else {
+                    siswaLoginError.classList.remove('hidden');
+                }
+            }
+
+            function handleAdminLogin(e) {
+                e.preventDefault();
+                const username = document.getElementById('adminUsername').value;
+                const password = document.getElementById('adminPassword').value;
+                if (username === 'admin' && password === 'admin123') {
+                    currentUser = { username: 'Admin', role: 'admin' };
+                    adminLoginError.classList.add('hidden');
+                    showMainApp();
+                } else {
+                    adminLoginError.classList.remove('hidden');
+                }
+            }
+            
+            function handleLogout() {
+                currentUser = null;
+                showPage('loginPage');
+                siswaLoginForm.reset();
+                adminLoginForm.reset();
+            }
+
+            async function handleSubmitLaporan(e) {
+                e.preventDefault();
+                
+                if (!currentUser) {
+                    alert('Sesi Anda tidak valid. Silakan login kembali untuk mengirim laporan.');
+                    handleLogout();
+                    return;
+                }
+
+                const tombolKirim = e.target.querySelector('button[type="submit"]');
+                tombolKirim.disabled = true;
+                tombolKirim.textContent = 'Mengirim...';
+
+                const judul = document.getElementById('judul').value;
+                const deskripsi = document.getElementById('deskripsi').value;
+                const anonim = document.getElementById('anonim').checked;
+                const namaPenulis = document.getElementById('namaPenulis').value.trim();
+
+                let penulisLaporan = anonim ? 'Anonim' : (namaPenulis || currentUser.username);
+
+                const { error } = await supabaseClient.from('laporan').insert([
+                    { judul, deskripsi, anonim, penulis: penulisLaporan }
+                ]);
+
+                if (error) {
+                    console.error('Error submitting laporan:', error);
+                    alert(`Gagal mengirim laporan: ${error.message}. Pastikan koneksi internet Anda stabil dan coba lagi.`);
+                } else {
+                    laporanForm.reset();
+                    anonimCheckbox.dispatchEvent(new Event('change')); 
+                    showPage('homePage');
+                    await fetchAndRenderLaporan();
+                }
+                tombolKirim.disabled = false;
+                tombolKirim.textContent = 'Kirim Laporan';
+            }
+
+            async function handleLike(e) {
+                const button = e.target.closest('.like-button');
+                if(button) {
+                    // Pastikan 'laporan' adalah array sebelum menggunakan .find()
+                    if (!Array.isArray(laporan)) {
+                        console.warn('Data laporan belum siap untuk di-like.');
+                        return;
+                    }
+                    const id = parseInt(button.dataset.id);
+                    const item = laporan.find(l => l.id === id);
+                    if (item) {
+                        const newLikes = item.likes + 1;
+                        button.innerHTML = `...`; 
+                        const { error } = await supabaseClient
+                            .from('laporan')
+                            .update({ likes: newLikes })
+                            .eq('id', id);
+                        
+                        if (!error) {
+                            await fetchAndRenderLaporan();
+                        }
+                    }
+                }
+            }
+
+            async function handleKirimTanggapan(e) {
+                if (e.target.classList.contains('kirim-tanggapan-btn')) {
+                    const button = e.target;
+                    button.disabled = true;
+                    button.textContent = 'Mengirim...';
+
+                    const responseArea = button.closest('.admin-response-area');
+                    const id = parseInt(responseArea.dataset.id);
+                    const textarea = responseArea.querySelector('textarea');
+                    const tanggapan = textarea.value.trim();
+
+                    if(tanggapan){
+                        const { error } = await supabaseClient
+                            .from('laporan')
+                            .update({ tanggapan: tanggapan })
+                            .eq('id', id);
+
+                        if (!error) {
+                            await fetchAndRenderLaporan();
+                        } else {
+                            alert('Gagal mengirim tanggapan.');
+                        }
+                    }
+                     button.disabled = false;
+                     button.textContent = 'Kirim Tanggapan';
+                }
+            }
+
+
+            // --- Event Listeners ---
+            siswaLoginForm.addEventListener('submit', handleSiswaLogin);
+            adminLoginForm.addEventListener('submit', handleAdminLogin);
+            logoutButton.addEventListener('click', handleLogout);
+
+            anonimCheckbox.addEventListener('change', () => {
+                if (anonimCheckbox.checked) {
+                    namaPenulisInput.disabled = true;
+                    namaPenulisInput.value = '';
+                    namaPenulisInput.classList.add('bg-gray-800', 'cursor-not-allowed');
+                    namaPenulisInput.classList.remove('bg-gray-700');
+                } else {
+                    namaPenulisInput.disabled = false;
+                    namaPenulisInput.classList.remove('bg-gray-800', 'cursor-not-allowed');
+                    namaPenulisInput.classList.add('bg-gray-700');
+                }
+            });
+
+            siswaTab.addEventListener('click', () => {
+                siswaTab.classList.add('border-gold', 'text-gold');
+                siswaTab.classList.remove('border-transparent', 'text-gray-400');
+                adminTab.classList.add('border-transparent', 'text-gray-400');
+                adminTab.classList.remove('border-gold', 'text-gold');
+                siswaLoginContainer.classList.remove('hidden');
+                adminLoginContainer.classList.add('hidden');
+            });
+
+            adminTab.addEventListener('click', () => {
+                adminTab.classList.add('border-gold', 'text-gold');
+                adminTab.classList.remove('border-transparent', 'text-gray-400');
+                siswaTab.classList.add('border-transparent', 'text-gray-400');
+                siswaTab.classList.remove('border-gold', 'text-gold');
+                adminLoginContainer.classList.remove('hidden');
+                siswaLoginContainer.classList.add('hidden');
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const pageId = e.target.dataset.page;
+                    showPage(pageId);
+                    
+                    const container = (pageId === 'topAspirasiPage') ? topAspirasiContainer : laporanContainer;
+                    container.innerHTML = '<div class="loader"></div>';
+
+                    const data = await fetchLaporan();
+                    // PERBAIKAN: Pastikan data adalah array
+                    if (Array.isArray(data)) {
+                        if (pageId === 'topAspirasiPage') {
+                            const sortedLaporan = [...data].sort((a, b) => b.likes - a.likes);
+                            renderLaporan(topAspirasiContainer, sortedLaporan, currentUser?.role);
+                        } else if (pageId === 'homePage') {
+                           renderLaporan(laporanContainer, data, currentUser?.role);
+                        }
+                    }
+                });
+            });
+
+            showFormButton.addEventListener('click', () => showPage('formPage'));
+            cancelButton.addEventListener('click', () => showPage('homePage'));
+            laporanForm.addEventListener('submit', handleSubmitLaporan);
+            
+            document.body.addEventListener('click', handleLike);
+            document.body.addEventListener('click', handleKirimTanggapan);
+
+            // Inisialisasi awal
+            showPage('loginPage');
+        });
+    </script>
+</body>
+</html>
